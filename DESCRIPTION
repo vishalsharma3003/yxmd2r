@@ -1,0 +1,38 @@
+Package: yxmd2r
+Title: Convert 'Alteryx' Workflows to R Code
+Version: 0.1.0
+Authors@R: 
+    person("Vishal Kumar", "Sharma", , "vishalsharma3003@gmail.com", role = c("aut", "cre", "cph"))
+Description: Reads 'Alteryx Designer' workflow files ('.yxmd') and writes
+    readable, commented R scripts that do the same work, using either 'dplyr'
+    or 'data.table'. The conversion is static and rule-based: a workflow is
+    parsed and never executed. Includes a parser for the 'Alteryx' expression
+    language, a report of which tools can be converted, a side-by-side view of
+    the workflow and its R code, and a function to compare R results with data
+    exported from 'Alteryx'. This package is independent. It is not affiliated
+    with or endorsed by Alteryx, Inc.
+License: MIT + file LICENSE
+URL: https://vishalsharma3003.github.io/yxmd2r/, https://github.com/vishalsharma3003/yxmd2r
+BugReports: https://github.com/vishalsharma3003/yxmd2r/issues
+Depends: 
+    R (>= 4.1.0)
+Imports: 
+    stats,
+    utils,
+    xml2
+Suggests: 
+    data.table (>= 1.16.0),
+    dplyr (>= 1.1.1),
+    knitr,
+    readr,
+    readxl,
+    rmarkdown,
+    testthat (>= 3.0.0),
+    writexl
+VignetteBuilder: 
+    knitr
+Config/testthat/edition: 3
+Config/testthat/parallel: true
+Encoding: UTF-8
+Language: en-GB
+Config/roxygen2/version: 8.1.0

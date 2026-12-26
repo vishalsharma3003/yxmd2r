@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 338" width="1260" height="338" role="img" aria-label="Diagram of the workflow regional_sales">
+<style>
+.tool rect{stroke-width:1.5}
+.tool text{font:600 12px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#1c2733}
+.tool .note{font-weight:400;font-size:10.5px;fill:#4d5b68}
+.supported rect{fill:#e3f3ec;stroke:#2c8a63}
+.partial rect{fill:#fdf1d6;stroke:#b7791f}
+.unsupported rect{fill:#fbe4e1;stroke:#c0392b}
+.not-needed rect{fill:#eef1f4;stroke:#93a1ae;stroke-dasharray:4 3}
+.link{fill:none;stroke:#8493a1;stroke-width:1.6}
+.port{font:600 10px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#3f4d5a;stroke:#fff;stroke-width:4;paint-order:stroke}
+.group{fill:#f4f6f8;stroke:#ccd4db}
+.group-name{font:600 11px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#5c6b79}
+</style>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8493a1"/></marker></defs>
+<path class="link" d="M168 73 C192 73 182 73 206 73" marker-end="url(#arrow)"/>
+<path class="link" d="M344 62 C368 62 358 61 382 61" marker-end="url(#arrow)"/>
+<path class="link" d="M520 61 C544 61 534 143 558 143" marker-end="url(#arrow)"/>
+<path class="link" d="M168 241 C366 241 360 172 558 172" marker-end="url(#arrow)"/>
+<path class="link" d="M696 157 C720 157 710 157 734 157" marker-end="url(#arrow)"/>
+<path class="link" d="M696 143 C720 143 710 277 734 277" marker-end="url(#arrow)"/>
+<path class="link" d="M872 157 C896 157 886 157 910 157" marker-end="url(#arrow)"/>
+<path class="link" d="M1048 157 C1072 157 1062 157 1086 157" marker-end="url(#arrow)"/>
+<g class="tool supported" data-tool="1"><title>Text Input: supported</title><rect x="36" y="48" width="132" height="50" rx="7"/><text x="46" y="69">[1] Text Input</text><text class="note" x="46" y="85">Orders</text></g>
+<g class="tool supported" data-tool="2"><title>Text Input: supported</title><rect x="36" y="216" width="132" height="50" rx="7"/><text x="46" y="237">[2] Text Input</text><text class="note" x="46" y="253">Stores</text></g>
+<g class="tool supported" data-tool="3"><title>Filter: supported</title><rect x="212" y="48" width="132" height="50" rx="7"/><text x="222" y="69">[3] Filter</text><text class="note" x="222" y="85">Orders with units</text></g>
+<g class="tool supported" data-tool="4"><title>Formula: supported</title><rect x="388" y="36" width="132" height="50" rx="7"/><text x="398" y="57">[4] Formula</text><text class="note" x="398" y="73">Sales and size</text></g>
+<g class="tool supported" data-tool="5"><title>Join: supported</title><rect x="564" y="132" width="132" height="50" rx="7"/><text x="574" y="153">[5] Join</text><text class="note" x="574" y="169">Add the region</text></g>
+<g class="tool supported" data-tool="6"><title>Summarize: supported</title><rect x="740" y="132" width="132" height="50" rx="7"/><text x="750" y="153">[6] Summarize</text><text class="note" x="750" y="169">Total per region</text></g>
+<g class="tool supported" data-tool="7"><title>Sort: supported</title><rect x="916" y="132" width="132" height="50" rx="7"/><text x="926" y="153">[7] Sort</text><text class="note" x="926" y="169">Largest first</text></g>
+<g class="tool not-needed" data-tool="8"><title>Browse: not needed</title><rect x="1092" y="132" width="132" height="50" rx="7"/><text x="1102" y="153">[8] Browse</text><text class="note" x="1102" y="169"></text></g>
+<g class="tool not-needed" data-tool="9"><title>Browse: not needed</title><rect x="740" y="252" width="132" height="50" rx="7"/><text x="750" y="273">[9] Browse</text><text class="note" x="750" y="289">Orders without a st…</text></g>
+<text class="port" x="358" y="66">T</text>
+<text class="port" x="710" y="160">J</text>
+<text class="port" x="710" y="146">L</text>
+</svg>

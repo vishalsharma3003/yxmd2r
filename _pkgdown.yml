@@ -1,0 +1,36 @@
+url: https://vishalsharma3003.github.io/yxmd2r/
+template:
+  bootstrap: 5
+  light-switch: true
+navbar:
+  structure:
+    left: [intro, reference, articles, example, news]
+  components:
+    intro:
+      text: Getting started
+      href: articles/getting-started.html
+    articles:
+      text: Supported tools
+      href: articles/supported-tools.html
+    example:
+      text: Live example
+      href: example.html
+reference:
+- title: Convert a workflow
+  contents:
+  - yxmd_to_r
+  - yxmd_view
+- title: Check before and after
+  contents:
+  - yxmd_coverage
+  - yxmd_compare
+- title: Look inside
+  contents:
+  - read_yxmd
+  - yxmd_supported
+articles:
+- title: Guides
+  navbar: ~
+  contents:
+  - getting-started
+  - supported-tools

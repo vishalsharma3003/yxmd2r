@@ -1,0 +1,189 @@
+---
+title: "Getting started"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+has_dplyr <- requireNamespace("dplyr", quietly = TRUE)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+This guide converts one small Alteryx workflow from start to finish. You will:
+
+1. look at the workflow,
+2. check whether it can be converted,
+3. write the R script and run it, and
+4. compare the result with Alteryx.
+
+```{r}
+library(yxmd2r)
+```
+
+## 1. Look at the workflow
+
+The package comes with an example workflow. To use your own, set `path` to your
+`.yxmd` file.
+
+```{r}
+path <- system.file("extdata", "regional_sales.yxmd", package = "yxmd2r")
+
+workflow <- read_yxmd(path)
+workflow
+```
+
+The number in brackets is the tool ID that you also see in Alteryx. This is what
+the workflow looks like:
+
+```{r, echo = FALSE, results = "asis"}
+diagram <- yxmd_view(path, path = tempfile(fileext = ".svg"), open = FALSE)
+text <- paste(readLines(diagram, encoding = "UTF-8"), collapse = "\n")
+cat(sprintf(
+  "<img src=\"data:image/svg+xml,%s\" alt=\"Diagram of the example workflow\" style=\"width:100%%\"/>\n",
+  utils::URLencode(text, reserved = TRUE)
+))
+```
+
+It takes orders and stores, keeps orders that have a number of units, works out
+the sales, adds the region, and gives the total per region.
+
+## 2. Check whether it can be converted
+
+```{r}
+yxmd_coverage(path)
+```
+
+Every tool that needs code is supported, so the script will be complete. Browse
+tools and comments need no code.
+
+## 3. Write the script and run it
+
+`yxmd_to_r()` returns the script. Give it a `path` to save the script as well.
+
+```{r}
+file <- file.path(tempdir(), "regional_sales.R")
+script <- yxmd_to_r(path, path = file)
+```
+
+Each tool becomes one step. The comment above a step shows the tool ID, the name
+of the tool and the original Alteryx formula. This is the Formula tool:
+
+```{r, comment = "", class.output = "r"}
+steps <- attr(script, "steps")
+formula_step <- steps[steps$tool_id == "4", ]
+cat(script[formula_step$first_line:formula_step$last_line], sep = "\n")
+```
+
+The table that a tool produces is named after the tool and its ID, so the result
+of the Sort tool with ID 7 is `sort_7`. Tools with several outputs give several
+tables:
+
+| Tool | Output | Name in R |
+|---|---|---|
+| Filter with ID 3 | True and False | `filter_3_true`, `filter_3_false` |
+| Join with ID 5 | J, L and R | `join_5`, `join_5_left_only`, `join_5_right_only` |
+| Unique with ID 8 | U and D | `unique_8`, `unique_8_duplicates` |
+
+Only outputs that are connected to something get code. If no output of a tool is
+connected, you get all of them.
+
+Now run the script. It needs dplyr, and not yxmd2r:
+
+```{r, eval = has_dplyr}
+source(file)
+as.data.frame(sort_7)
+```
+
+### data.table instead of dplyr
+
+```{r, comment = "", class.output = "r"}
+script <- yxmd_to_r(path, style = "data.table")
+steps <- attr(script, "steps")
+formula_step <- steps[steps$tool_id == "4", ]
+cat(script[formula_step$first_line:formula_step$last_line], sep = "\n")
+```
+
+Both styles give the same results.
+
+### Workflows that read files
+
+When a workflow has Input Data or Output Data tools, the script lists all file
+paths at the top under "Files". Change them there if the files are somewhere else
+on your computer.
+
+## 4. Compare the result with Alteryx
+
+Alteryx and R can differ in small ways, so check the result. In Alteryx, add an
+Output Data tool to the end of the workflow and save the table as a CSV file. Then
+compare it with the table in R.
+
+Here a small file stands in for the Alteryx export. One number in it is different:
+
+```{r, eval = has_dplyr}
+from_alteryx <- tempfile(fileext = ".csv")
+writeLines(
+  c("Region,Total_Sales,Orders", "South,250.50,2", "North,651.75,3"),
+  from_alteryx
+)
+
+yxmd_compare(sort_7, from_alteryx, by = "Region")
+```
+
+`by = "Region"` pairs the rows by region. Without `by`, both tables are sorted
+before they are compared. To allow for rounding, use `tolerance`:
+
+```{r, eval = has_dplyr}
+yxmd_compare(sort_7, from_alteryx, tolerance = 0.5)$equal
+```
+
+## When something cannot be converted
+
+This workflow has a tool and a function that are not supported:
+
+```{r}
+path <- system.file("extdata", "needs_work.yxmd", package = "yxmd2r")
+yxmd_coverage(path)
+```
+
+`yxmd_to_r()` still writes a script. It gives a warning and marks each place with
+a `TODO`:
+
+```{r, warning = TRUE}
+script <- yxmd_to_r(path)
+```
+
+```{r, comment = "", class.output = "r"}
+steps <- attr(script, "steps")
+todo <- steps[steps$tool_id %in% c("2", "3"), ]
+cat(script[todo$first_line[1]:todo$last_line[2]], sep = "\n")
+```
+
+`ax_todo()` stops the script when it gets there, so an unfinished script cannot
+give a wrong result by accident. Replace each `ax_todo()` with your own code. A
+running total, for example, becomes:
+
+```{r, eval = FALSE}
+multi_row_formula_3 <- formula_2 |>
+  mutate(Running = cumsum(coalesce(Amount, 0)))
+```
+
+To see the rest of the result first, use
+`yxmd_to_r(path, unsupported = "passthrough")`. The script then skips the tool and
+gives a warning when it runs.
+
+## See both side by side
+
+`yxmd_view()` opens a page with the workflow and its code next to each other. You
+can save it and send it to someone who knows the workflow but not R:
+
+```{r, eval = FALSE}
+yxmd_view(path, path = "review.html")
+```
+
+## Next
+
+`vignette("supported-tools")` lists every supported tool and function, and
+explains where Alteryx and R differ.

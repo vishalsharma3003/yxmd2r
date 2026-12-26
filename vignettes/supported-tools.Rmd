@@ -1,0 +1,189 @@
+---
+title: "Supported tools and assumptions"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Supported tools and assumptions}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(yxmd2r)
+```
+
+This page lists what yxmd2r can convert, and explains what the R code assumes
+about Alteryx.
+
+**How sure is this?** The rules below come from the public Alteryx documentation
+where it covers the point. Where it does not, the package makes an assumption. The
+table under [Assumptions](#assumptions) says which is which. Nothing has been
+checked against a real copy of Alteryx yet.
+
+# Tools
+
+```{r, echo = FALSE}
+knitr::kable(yxmd_supported("tools"), col.names = c("Tool", "What is covered"))
+```
+
+Every other tool gives a `TODO` in the script and a warning.
+
+## Text Input
+
+The data becomes a table in the script. Empty cells become `NA`. The column types
+come from the workflow file. If the file does not have them, the package picks a
+type from the values. Codes with leading zeros, such as `007`, then stay text.
+
+## Input Data and Output Data
+
+* **CSV:** the delimiter, header row, first line, record limit and the code pages
+  UTF-8, Latin-1 and Windows-1252 are used. All columns are read as text, as
+  Alteryx does. Files are always written as UTF-8.
+* **Excel:** sheets and cell ranges can be read. Writing makes a new file with one
+  sheet.
+* **Not supported:** databases, `.yxdb` files, wildcards such as `*.csv`, adding the
+  file name as a field, and adding to an existing Excel file. For that last one,
+  the script stops when the file already exists, so it never replaces a workbook
+  that has other sheets.
+
+## Select
+
+Choosing, renaming, reordering and changing the type or size of fields. Text that
+is longer than the new size is cut off.
+
+## Filter
+
+Custom filters can use every supported function. Basic filters can use the
+operators for equal, not equal, greater, less, contains, null and empty, and for
+true and false. Basic filters on date ranges are not supported. Rows for which the
+condition is Null go to the False output.
+
+## Formula
+
+Formulas run from top to bottom, and each one can use the results before it. The
+result gets the field type that is set in the tool. Formulas that are switched off
+are skipped with a note.
+
+## Join
+
+Joins by one or more fields, or by record position, with all three outputs. The
+field settings inside the tool (choose, rename, reorder) are used too. Right-hand
+fields that also exist on the left are named `Right_` plus the name.
+
+## Union
+
+By name or by position. Columns that a table does not have are filled with `NA`.
+Tables follow the order of the connection names (#1, #2, ...). Columns that are
+arranged by hand, and a specific output order, are not supported.
+
+## Summarize
+
+| Kind | Actions |
+|---|---|
+| Groups | Group By |
+| Numbers | Sum, Average, Median, Mode, Percentile, Standard Deviation, Variance, Product |
+| Counts | Count, Count Non Null, Count Null, Count Distinct, Count Distinct Non Null, Count Blank, Count Non Blank |
+| Any type | Min, Max, First, Last |
+| Text | Concatenate, Longest, Shortest |
+
+Spatial, finance and report actions, and the actions that ignore zeros, are not
+supported.
+
+## Sort, Unique, Sample and Record ID
+
+* **Sort:** ascending, descending, and dictionary order.
+* **Unique:** the first row of each group goes to U, and the others go to D.
+* **Sample:** first N rows, last N rows, skip N rows, 1 in every N rows, a random
+  1 in N chance, and the first N percent. All of them work with groups. Random rows
+  differ from those that Alteryx picks.
+* **Record ID:** numbers, or text with leading zeros. The ID is the first or the
+  last column. Numbering per group is not supported.
+
+## Browse, comments, containers and disabled tools
+
+Browse tools, comments and containers need no code. Tools inside a container are
+converted as usual. A disabled tool is skipped with a note, and so is any tool that
+gets its data only from a disabled tool.
+
+# Expressions
+
+Formulas are read by a parser that follows the grammar of the Alteryx expression
+language. These parts are supported:
+
+* Operators `+ - * /`, `= == != <> < <= > >=`, `AND OR NOT`, `&& || !`, and `IN` and
+  `NOT IN`
+* `IF ... THEN ... ELSEIF ... ELSE ... ENDIF`, `IIF()` and `Switch()`
+* Fields with or without brackets, text in single or double quotes, and comments
+* User constants, such as `[User.Rate]` and `%User.Rate%`
+
+## Functions
+
+"helper" means that a short function is added to the top of the script, because R
+has no function that does exactly the same.
+
+```{r, echo = FALSE}
+functions <- yxmd_supported("functions")
+functions <- functions[order(functions$category, functions$function_name), ]
+knitr::kable(functions, row.names = FALSE, col.names = c("Function", "Category", "In R"))
+```
+
+# Assumptions
+
+The start of every script lists the assumptions that apply to it. This is the full
+list, with the source of each one. "Documented" means that the public Alteryx
+documentation says so. "Assumed" means that the documentation does not cover it.
+
+| Topic | What the R code does | Source |
+|---|---|---|
+| Comparing with Null | `Null = Null` is true. `Null != value` is true. Any other comparison with one Null is false. | Documented |
+| Null in calculations | A number plus Null is Null. Text plus Null is the text. | Documented |
+| Null conditions | Filter sends them to False, and IF uses the ELSE value. | Assumed |
+| Null in text functions | Null has length 0. `Contains()` and similar functions give false. | Assumed |
+| Null in `Min()` and `Max()` | Nulls are skipped. | Assumed |
+| Null in `Average()` | Null counts as 0. `AverageNonNull()` skips it. | Documented |
+| Upper and lower case | `=` and `IN` see the difference. `Contains()`, `StartsWith()`, `EndsWith()` and the REGEX functions ignore it by default. | `=` and `IN` assumed, functions documented |
+| AND and OR | AND is worked out before OR. | Assumed |
+| Text positions | Counted from 0. `FindString()` gives -1 when nothing is found. | Documented |
+| Dividing by zero | Gives Null. | Assumed |
+| Rounding | `Round()` rounds halves up, so -1.5 becomes -1. | Documented |
+| `Mod()` | Cuts off decimals first, and has the sign of the first number. | Documented |
+| Number to whole number | Rounded, with halves away from zero. | Rounding reported by users, halves assumed |
+| Text to whole number | Decimals are cut off. Text without a number gives Null. | Cutting off reported by users, Null assumed |
+| `ToNumber()` | Reads the number at the start. Text without a number gives 0, or Null if you ask for it. | Documented |
+| Whole numbers | Stored as R doubles, which are exact up to 9,007,199,254,740,992. | Choice of this package |
+| Overflow | Not imitated. A Byte field can hold 300 in R. | Choice of this package |
+| Date-times | Kept in UTC, to the second. Fractions of a second are dropped. | Choice of this package |
+| Adding months | A month that is too short gives its last day. | Documented |
+| Counting months | A month counts once the day of the month is reached. | Documented |
+| Two-digit years | From 66 years ago to 33 years ahead. | Documented |
+| Sort order | Null first, then by character code. Descending is the reverse. | Assumed |
+| Dictionary order | Ignores case, with lower case first for equal words. Accents are not treated specially. | Assumed |
+| Null keys in a Join | Null matches Null. | Assumed |
+| Order after a Join | Sorted by the join fields. | Assumed |
+| Order after Unique | Sorted by the unique fields. | Documented |
+| Order after Summarize | Sorted by the groups. | Assumed |
+| Summaries | Nulls are skipped, and a group with only nulls gives Null, also for Sum. | Partly documented |
+| Mode | The smallest of the most frequent values. | Documented |
+| Standard deviation | Uses the sample formula (n - 1). | Assumed |
+| Percentile | Uses linear interpolation, the default of R's `quantile()`. | Assumed |
+| Union of different types | The column becomes text, with a `TODO`. | Assumed |
+| Sample first N percent | The number of rows is rounded up. | Assumed |
+| Empty CSV cells | Read as Null. | Assumed |
+| Regular expressions | Run by PCRE in R. Rare patterns can behave differently in Alteryx. | Choice of this package |
+
+To leave out the sorting that Join, Unique and Summarize add, use
+`yxmd_to_r(path, match_order = FALSE)`.
+
+The names of some settings in the workflow file are also assumed, because Alteryx
+does not publish the file format. This applies most to less common settings: the
+sampling modes, the percentile value, the Concatenate options, the Excel write
+options and basic filters. When a setting has a value that the package does not
+know, you get a `TODO`.
+
+# Found a difference?
+
+Please [open an issue](https://github.com/vishalsharma3003/yxmd2r/issues) with a
+small workflow, the result from Alteryx and the result from R. Use invented data,
+because issues are public.

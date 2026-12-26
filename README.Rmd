@@ -1,0 +1,136 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file. -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-")
+library(yxmd2r)
+path <- system.file("extdata", "regional_sales.yxmd", package = "yxmd2r")
+invisible(yxmd_view(path, path = "man/figures/README-workflow.svg", overwrite = TRUE, open = FALSE))
+step_code <- function(script, ids) {
+  steps <- attr(script, "steps")
+  steps <- steps[steps$tool_id %in% ids, ]
+  lines <- unlist(Map(function(a, b) c(script[a:b], ""), steps$first_line, steps$last_line))
+  cat("``` r", lines[-length(lines)], "```", sep = "\n")
+}
+```
+
+# yxmd2r
+
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/vishalsharma3003/yxmd2r/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/vishalsharma3003/yxmd2r/actions/workflows/R-CMD-check.yaml)
+[![test-coverage](https://github.com/vishalsharma3003/yxmd2r/actions/workflows/test-coverage.yaml/badge.svg)](https://github.com/vishalsharma3003/yxmd2r/actions/workflows/test-coverage.yaml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://vishalsharma3003.github.io/yxmd2r/LICENSE.html)
+<!-- badges: end -->
+
+yxmd2r turns Alteryx workflows (`.yxmd` files) into R scripts that people can
+read, run and change. You choose the kind of R code: tidyverse or data.table.
+
+* You do not need Alteryx to convert a workflow.
+* A workflow is only read. It is never run, and nothing is sent over the internet.
+* The scripts do not need this package.
+* Anything that cannot be converted is marked with a `TODO` and a warning. It is
+  never left out silently.
+
+## Installation
+
+```r
+# install.packages("remotes")
+remotes::install_github("vishalsharma3003/yxmd2r")
+```
+
+## Example
+
+The package has a small example workflow. It takes orders, works out the sales,
+adds the region of each store, and gives the total per region.
+
+**Before: the Alteryx workflow**
+
+<img src="man/figures/README-workflow.svg" alt="Diagram of the example workflow: orders are filtered, sales are worked out, regions are joined, and totals per region are sorted." width="100%" />
+
+**After: the R code**
+
+```{r, eval = FALSE}
+library(yxmd2r)
+
+path <- system.file("extdata", "regional_sales.yxmd", package = "yxmd2r")
+yxmd_to_r(path)
+```
+
+This is the code for tools 3 to 7. The full script also has the input data and a
+list of the assumptions that were made.
+
+```{r, echo = FALSE, results = "asis"}
+step_code(yxmd_to_r(path), as.character(3:7))
+```
+
+To save the script and run it:
+
+```{r, eval = requireNamespace("dplyr", quietly = TRUE)}
+script <- file.path(tempdir(), "regional_sales.R")
+yxmd_to_r(path, path = script)
+
+source(script)
+as.data.frame(sort_7)
+```
+
+For data.table code, use `yxmd_to_r(path, style = "data.table")`. The first steps
+then look like this:
+
+```{r, echo = FALSE, results = "asis"}
+step_code(yxmd_to_r(path, style = "data.table"), c("3", "4"))
+```
+
+## See the workflow and the code side by side
+
+`yxmd_view(path)` opens a page with the workflow on the left and its R code on
+the right. Point at a tool to highlight its code.
+[Try it with the example workflow](https://vishalsharma3003.github.io/yxmd2r/example.html).
+
+[<img src="man/figures/view.png" alt="A page with the workflow diagram on the left and the R code on the right. The Join tool and its code are highlighted." width="100%" />](https://vishalsharma3003.github.io/yxmd2r/example.html)
+
+## Check before and after
+
+Find out how much of a workflow can be converted before you start:
+
+```{r}
+yxmd_coverage(system.file("extdata", "needs_work.yxmd", package = "yxmd2r"))
+```
+
+Afterwards, compare the R result with a CSV file that Alteryx saved:
+
+```{r, eval = requireNamespace("dplyr", quietly = TRUE)}
+from_alteryx <- tempfile(fileext = ".csv")
+writeLines(c("Region,Total_Sales,Orders", "South,250.50,2", "North,651.50,3"), from_alteryx)
+
+yxmd_compare(sort_7, from_alteryx)
+```
+
+## What can be converted
+
+| Area | Tools |
+|---|---|
+| Input and output | Text Input, Input Data and Output Data (CSV and Excel) |
+| Preparation | Select, Filter, Formula, Sort, Unique, Sample, Record ID |
+| Combining | Join, Union |
+| Summaries | Summarize |
+
+Formulas are read by a parser for the Alteryx expression language, not by
+replacing text. It knows `r nrow(yxmd_supported("functions"))` functions. See
+[Supported tools and assumptions](https://vishalsharma3003.github.io/yxmd2r/articles/supported-tools.html)
+for the details and the limits.
+
+## Not checked against Alteryx itself
+
+This version was built and tested with invented example data and the public
+Alteryx documentation. Its results have not been compared with output from a real
+copy of Alteryx. Use `yxmd_compare()` on your own workflows before you rely on a
+converted script, and please
+[report any difference](https://github.com/vishalsharma3003/yxmd2r/issues).
+
+## Independence
+
+This package is independent. It is not affiliated with or endorsed by Alteryx,
+Inc. Alteryx is a trademark of Alteryx, Inc.

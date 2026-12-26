@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@NAME@@ in R</title>
+<style>
+:root{--bg:#fff;--ink:#1c2733;--soft:#5c6b79;--line:#dbe1e6;--panel:#f8f9fb;--mark:#fff3c4;--c:#6a7782;--s:#23714f;--f:#1f5fa8;--n:#9a4a12}
+@media (prefers-color-scheme:dark){:root{--bg:#161b21;--ink:#e3e8ed;--soft:#9caab7;--line:#303a44;--panel:#1d242c;--mark:#4a4220;--c:#8d9ba8;--s:#7fcfaa;--f:#86b8f0;--n:#e5a878}}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+header{padding:16px 24px;border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}
+h2{font-size:14px;margin:0 0 10px;color:var(--soft)}
+header p{margin:4px 0 0;color:var(--soft)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1;min-height:0}
+section{overflow:auto;padding:18px 24px}
+section+section{border-left:1px solid var(--line);background:var(--panel)}
+.canvas{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:auto}
+.canvas svg{display:block;max-width:100%;height:auto;min-width:660px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:13px;color:var(--soft)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid;margin-right:6px;vertical-align:-1px}
+pre{margin:0;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+.step{padding:8px 10px;margin:0 -10px;border-radius:6px}
+.step.on{background:var(--mark)}
+.tool{cursor:pointer}
+.tool.on rect{stroke-width:3.5}
+details{margin-bottom:12px}
+summary{cursor:pointer;color:var(--soft);margin-bottom:8px}
+.c{color:var(--c)}.s{color:var(--s)}.f{color:var(--f)}.n{color:var(--n)}
+@media (max-width:860px){body{height:auto;display:block}main{display:block}section+section{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+<h1>@@NAME@@</h1>
+<p>@@PERCENT@@: @@COUNTS@@. Point at a tool to see its R code.</p>
+</header>
+<main>
+<section aria-label="Workflow">
+<h2>Alteryx workflow</h2>
+<div class="canvas">
+@@SVG@@
+</div>
+<ul class="key">
+<li><i style="background:#e3f3ec;border-color:#2c8a63"></i>Supported</li>
+<li><i style="background:#fdf1d6;border-color:#b7791f"></i>Partial</li>
+<li><i style="background:#fbe4e1;border-color:#c0392b"></i>Unsupported</li>
+<li><i style="background:#eef1f4;border-color:#93a1ae"></i>No code needed</li>
+</ul>
+</section>
+<section aria-label="R code">
+<h2>R code (@@STYLE@@)</h2>
+<details><summary>Setup and helper functions</summary><pre>@@SETUP@@</pre></details>
+@@STEPS@@
+</section>
+</main>
+<script>
+(function () {
+  var parts = document.querySelectorAll('[data-tool]');
+  function mark(id) {
+    parts.forEach(function (p) { p.classList.toggle('on', p.dataset.tool === id); });
+  }
+  parts.forEach(function (p) {
+    p.addEventListener('mouseenter', function () { mark(p.dataset.tool); });
+    p.addEventListener('click', function () {
+      mark(p.dataset.tool);
+      document.querySelectorAll('.step').forEach(function (s) {
+        if (s.dataset.tool === p.dataset.tool) s.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

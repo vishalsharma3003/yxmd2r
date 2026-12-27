@@ -77,9 +77,11 @@ test_that("bad files give clear errors", {
 test_that("external entities in the XML are not read", {
   secret <- tempfile()
   writeLines("do not read me", secret)
+  # A Windows path needs forward slashes and a leading slash to be a valid URI.
+  uri <- paste0("file:///", sub("^/", "", normalizePath(secret, winslash = "/")))
   path <- tempfile(fileext = ".yxmd")
   writeLines(paste0(
-    "<!DOCTYPE AlteryxDocument [<!ENTITY x SYSTEM \"file://", secret, "\">]>",
+    "<!DOCTYPE AlteryxDocument [<!ENTITY x SYSTEM \"", uri, "\">]>",
     "<AlteryxDocument><Nodes>", node(1, "text", name = "NAME"), "</Nodes></AlteryxDocument>"
   ), path)
   text <- sub("NAME", "&x;", readLines(path), fixed = TRUE)

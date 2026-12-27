@@ -126,7 +126,10 @@ has no function that does exactly the same.
 ```{r, echo = FALSE}
 functions <- yxmd_supported("functions")
 functions <- functions[order(functions$category, functions$function_name), ]
-knitr::kable(functions, row.names = FALSE, col.names = c("Function", "Category", "In R"))
+lines <- knitr::kable(functions, row.names = FALSE, col.names = c("Function", "Category", "In R"))
+# kable() writes "|" as "&#124;", which is shown as is inside code.
+lines[] <- gsub("&#124;", "|", lines, fixed = TRUE)
+lines
 ```
 
 # Assumptions
